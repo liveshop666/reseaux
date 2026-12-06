@@ -3,7 +3,9 @@ import Image from "next/image";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import Markdown from "react-markdown";
 import remarkGfm from "remark-gfm";
+import { saveTikTokOptions } from "@/app/actions";
 import { NetworkPreview } from "@/components/NetworkPreview";
+import { TikTokOptions, type TikTokOpts } from "@/components/TikTokOptions";
 import { renderMontage, type MontageSpec } from "@/components/montage";
 import { NETWORK_INFO, type MediaType, type Network } from "@/lib/networks";
 import { createClient } from "@/lib/supabase/client";
@@ -235,7 +237,9 @@ export function ChatClient({ conversationId, initial, names }: { conversationId:
                   const res = results.get(String(b.id));
                   if (b.name === "proposer_post") {
                     const inp = b.input as DraftInput;
-                    return <DraftCard key={i} input={inp} names={names} error={res?.isError ? res.content : null}
+                    let draftId = "";
+                    try { draftId = String(JSON.parse(res?.content ?? "{}").draft_id ?? ""); } catch { /* pas encore de résultat */ }
+                    return <DraftCard key={i} input={inp} names={names} draftId={draftId} error={res?.isError ? res.content : null}
                       actionable={String(b.id) === lastDraftId && !publishedAfter && !res?.isError && !busy}
                       onValidate={() => void send(`Je valide, publie sur ${inp.reseaux.map((x) => NETWORK_INFO[x.reseau].label).join(", ")}.`, [])}
                       onEdit={() => taRef.current?.focus()} />;
@@ -286,10 +290,25 @@ export function ChatClient({ conversationId, initial, names }: { conversationId:
   );
 }
 
-function DraftCard({ input, names, actionable, error, onValidate, onEdit }: {
-  input: DraftInput; names: Record<Network, string>; actionable: boolean; error: string | null; onValidate: () => void; onEdit: () => void;
+function DraftCard({ input, names, draftId, actionable, error, onValidate, onEdit }: {
+  input: DraftInput; names: Record<Network, string>; draftId: string; actionable: boolean; error: string | null; onValidate: () => void; onEdit: () => void;
 }) {
   const [tab, setTab] = useState<Network>(input.reseaux[0]?.reseau ?? "youtube");
+  const hasTikTok = input.reseaux.some((r) => r.reseau === "tiktok");
+  const [tt, setTt] = useState<TikTokOpts | null>(null);
+  const [saving, setSaving] = useState(false);
+  const [ttErr, setTtErr] = useState("");
+  const onTt = useCallback((o: TikTokOpts | null) => setTt(o), []);
+  const validate = async () => {
+    if (hasTikTok) {
+      if (!tt || !draftId) return;
+      setSaving(true); setTtErr("");
+      const r = await saveTikTokOptions(draftId, tt);
+      setSaving(false);
+      if (r.error) { setTtErr(r.error); return; }
+    }
+    onValidate();
+  };
   const mediaType: MediaType = input.media_type === "image" || input.media_type === "video" ? input.media_type : null;
   const cur = input.reseaux.find((r) => r.reseau === tab) ?? input.reseaux[0];
   if (error) return <p className="rounded-lg bg-amber-500/10 p-3 text-xs text-amber-700 dark:text-amber-300">Brouillon à refaire : {error}</p>;
@@ -308,9 +327,12 @@ function DraftCard({ input, names, actionable, error, onValidate, onEdit }: {
         <NetworkPreview network={cur.reseau} text={cur.texte} title={cur.titre} mediaUrl={input.media_url || null} mediaType={mediaType} showMedia={show} name={names[cur.reseau]} />
         <p className="mt-2 text-right text-[11px] text-muted tabular-nums">{cur.texte.length} / {info.max}</p>
       </div>
+      {actionable && hasTikTok && <TikTokOptions onChange={onTt} />}
+      {ttErr && <p className="mt-2 text-xs text-rose-600 dark:text-rose-400">{ttErr}</p>}
       {actionable && (
         <div className="mt-3 flex flex-wrap gap-2">
-          <button type="button" onClick={onValidate} className="btn-primary">✅ Je valide, publier</button>
+          <button type="button" onClick={() => void validate()} disabled={saving || (hasTikTok && !tt)} className="btn-primary"
+            title={hasTikTok && !tt ? "Choisis d'abord qui peut voir la vidéo TikTok" : undefined}>{saving ? "…" : "✅ Je valide, publier"}</button>
           <button type="button" onClick={onEdit} className="btn-ghost">✏️ Modifier…</button>
         </div>
       )}

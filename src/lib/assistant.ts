@@ -215,7 +215,16 @@ export async function runTool(name: string, input: unknown, ctx: ToolContext): P
         }
         const payload = draft.payload as DraftPayload;
         const wanted = p.data.reseaux.length ? p.data.reseaux : payload.reseaux.map((r) => r.reseau);
-        const targets = payload.reseaux.filter((r) => wanted.includes(r.reseau)).map((r) => ({ network: r.reseau, title: r.titre, text: r.texte }));
+        const tiktokOpts = (draft.payload as { tiktok?: unknown }).tiktok;
+        if (wanted.includes("tiktok") && payload.reseaux.some((r) => r.reseau === "tiktok") && !tiktokOpts) {
+          return fail("TikTok : l'utilisateur doit d'abord choisir « Qui peut voir cette vidéo » dans le brouillon puis cliquer « Je valide ». Dis-le-lui.");
+        }
+        const targets = payload.reseaux.filter((r) => wanted.includes(r.reseau)).map((r) => ({
+          network: r.reseau,
+          // pour TikTok, le titre transporte les réglages choisis (confidentialité, commentaires…) lus par n8n
+          title: r.reseau === "tiktok" && tiktokOpts ? JSON.stringify(tiktokOpts) : r.titre,
+          text: r.texte,
+        }));
         if (!targets.length) return fail("Aucun des réseaux demandés n'est dans le brouillon.");
         const res = await createPostCore(ctx.supabase, {
           body: payload.texte_base, mediaUrl: payload.media_url, mediaType: payload.media_type,
