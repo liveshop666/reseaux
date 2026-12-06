@@ -79,6 +79,15 @@ export async function deleteDraft(id: string): Promise<{ error?: string }> {
   return {};
 }
 
+/** Enregistre les réglages TikTok choisis sur le brouillon (avant « je valide »). */
+export async function saveTikTokOptions(draftId: string, opts: Record<string, unknown>): Promise<{ error?: string }> {
+  const supabase = await requireUser();
+  const { data } = await supabase.from("social_drafts").select("payload, post_id").eq("id", draftId).maybeSingle();
+  if (!data || data.post_id) return { error: "Brouillon introuvable ou déjà publié." };
+  const { error } = await supabase.from("social_drafts").update({ payload: { ...(data.payload as object), tiktok: opts } }).eq("id", draftId);
+  return error ? { error: error.message } : {};
+}
+
 /** Supprime une conversation (messages + brouillons non validés). Les publications restent. */
 export async function deleteConversation(id: string): Promise<{ error?: string }> {
   if (!/^[0-9a-f-]{36}$/i.test(id)) return { error: "Conversation invalide" };
