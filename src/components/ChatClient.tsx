@@ -246,7 +246,7 @@ export function ChatClient({ conversationId, initial, names }: { conversationId:
                   }
                   if (b.name === "publier") return <PublishLine key={i} res={res} />;
                   if (b.name === "monter_video") return <p key={i} className="text-xs text-muted">🎬 Montage de la vidéo…</p>;
-                  return <p key={i} className="text-xs text-muted">{b.name === "etat_comptes" ? "🔌 Je vérifie les comptes…" : "🗂️ Je regarde les publications…"}</p>;
+                  return <p key={i} className="text-xs text-muted">{b.name === "etat_comptes" ? "🔌 Je vérifie les comptes…" : b.name === "retenir" ? "🧠 Je le note dans ta mémoire…" : b.name === "chercher_memoire" || b.name === "lire_note" ? "🧠 Je regarde dans ta mémoire…" : "🗂️ Je regarde les publications…"}</p>;
                 })}
               </div>
             );
