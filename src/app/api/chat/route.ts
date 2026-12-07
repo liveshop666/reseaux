@@ -3,6 +3,7 @@ import { NextResponse, type NextRequest } from "next/server";
 import { z } from "zod";
 import { MODEL, TOOLS, runTool, systemPrompt } from "@/lib/assistant";
 import { requireUser } from "@/lib/auth";
+import { chargerMemoire } from "@/lib/memoire";
 import { errorMessage } from "@/lib/format";
 import { runAssemblyAI } from "@/lib/assemblyai";
 import { runGemini } from "@/lib/gemini";
@@ -26,6 +27,7 @@ const MAX_TURNS = 8;
 export async function POST(req: NextRequest) {
   let supabase;
   try { supabase = await requireUser(); } catch { return NextResponse.json({ error: "Reconnecte-toi." }, { status: 401 }); }
+  await chargerMemoire(); // fiche mémoire Obsidian (cache 5 min)
   // Priorité : AssemblyAI (passerelle, Claude Sonnet 5.5) > Gemini > Claude en direct
   const useAai = !!process.env.ASSEMBLYAI_API_KEY;
   const useGemini = !useAai && !!process.env.GEMINI_API_KEY;

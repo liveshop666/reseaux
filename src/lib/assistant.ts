@@ -3,6 +3,7 @@ import type { SupabaseClient } from "@supabase/supabase-js";
 import { z } from "zod";
 import { errorMessage } from "@/lib/format";
 import { NETWORKS, NETWORK_INFO, blockReason, type MediaType, type Network } from "@/lib/networks";
+import { chercherNotes, lireNote, memoireConfigured, memoireTexte, retenir } from "@/lib/memoire";
 import { BUCKET, createPostCore, mediaPathFromUrl, notReadyMessage, notReadyNetworks } from "@/lib/post-core";
 
 export const MODEL = "claude-opus-5-5";
@@ -30,7 +31,16 @@ ${reseaux}
 - Français, tutoiement, ton direct et chaleureux, court. Tu dis ce que tu fais et ce que tu as fait (« Brouillon prêt pour YouTube et TikTok, dis-moi si tu valides »). Pas de longs textes autour des aperçus : les textes sont dans les cartes.
 - Si une publication échoue ou si un réseau est bloqué (compte pas branché, vidéo manquante…), dis-le simplement avec la solution.
 - Les publications partent par n8n : après publier, dis que c'est lancé ; le statut réel et les liens se voient dans l'onglet du réseau.
-- Date et heure sont en heure de Paris (Europe/Paris). Pour programmer, donne une date ISO 8601 avec fuseau.`;
+- Date et heure sont en heure de Paris (Europe/Paris). Pour programmer, donne une date ISO 8601 avec fuseau.
+
+# Ta mémoire (son coffre Obsidian)
+${memoireConfigured()
+    ? `- Ci-dessous, sa fiche mémoire : qui il est, ses marques (Loris Crypto, Verdana, byléna, SolveLab…), quel compte pour quelle marque, ses sites, ses règles. Sers-t'en sans qu'il ait à tout réexpliquer : « une annonce pour Loris Crypto » = tu sais déjà ce qu'est Loris Crypto, son offre, son site et son compte.
+- Pour plus de détails sur un sujet, utilise chercher_memoire puis lire_note (ses notes de projet).
+- Quand il dit « retiens », « souviens-toi », « note que », ou t'apprend une info durable sur lui ou ses marques, utilise retenir (une phrase courte). Jamais de mot de passe, de clé ou de numéro de carte.
+
+${memoireTexte() || "(fiche momentanément indisponible : utilise lire_note avec « " + "memoire/reseau-assistant" + " »)"}`
+    : "- Mémoire pas encore branchée (OBSIDIAN_GITHUB_TOKEN manquant dans Vercel) : si on te demande de retenir, dis-le simplement."}`;
 }
 
 /* ------------------------------------------------------------------ */
@@ -123,6 +133,24 @@ export const TOOLS = [
       required: ["reseau", "limite"],
       additionalProperties: false,
     },
+  },
+  {
+    name: "chercher_memoire",
+    description: "Cherche des notes dans sa mémoire (coffre Obsidian) par mots-clés du nom de la note (ex. « loris crypto », « verdana »). Renvoie des chemins à lire avec lire_note.",
+    strict: true,
+    input_schema: { type: "object", properties: { mots: { type: "string" } }, required: ["mots"], additionalProperties: false },
+  },
+  {
+    name: "lire_note",
+    description: "Lit une note de sa mémoire (coffre Obsidian), ex. « projets/loris-crypto.md ».",
+    strict: true,
+    input_schema: { type: "object", properties: { chemin: { type: "string" } }, required: ["chemin"], additionalProperties: false },
+  },
+  {
+    name: "retenir",
+    description: "Ajoute une chose à retenir dans sa fiche mémoire (une phrase courte, datée automatiquement). Seulement des infos durables, jamais de secret.",
+    strict: true,
+    input_schema: { type: "object", properties: { fait: { type: "string" } }, required: ["fait"], additionalProperties: false },
   },
   {
     name: "etat_comptes",
@@ -261,6 +289,23 @@ export async function runTool(name: string, input: unknown, ctx: ToolContext): P
         const { data, error } = await ctx.supabase.from("social_accounts").select("network, enabled, last_ok_at, last_error, last_error_at, linkedin_mode");
         if (error) throw error;
         return ok(data);
+      }
+
+      case "chercher_memoire": {
+        if (!memoireConfigured()) return fail("Mémoire pas branchée (OBSIDIAN_GITHUB_TOKEN manquant).");
+        const r = await chercherNotes(String((input as { mots?: unknown })?.mots ?? ""));
+        return ok(r.length ? r : "Aucune note trouvée avec ces mots.");
+      }
+
+      case "lire_note": {
+        if (!memoireConfigured()) return fail("Mémoire pas branchée (OBSIDIAN_GITHUB_TOKEN manquant).");
+        return ok(await lireNote(String((input as { chemin?: unknown })?.chemin ?? "")));
+      }
+
+      case "retenir": {
+        if (!memoireConfigured()) return fail("Mémoire pas branchée (OBSIDIAN_GITHUB_TOKEN manquant).");
+        await retenir(String((input as { fait?: unknown })?.fait ?? ""));
+        return ok("Retenu dans sa mémoire Obsidian.");
       }
 
       default:

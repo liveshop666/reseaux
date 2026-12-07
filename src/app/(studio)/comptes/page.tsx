@@ -1,5 +1,6 @@
 import { clearAccountError, testFacebook, updateAccount } from "@/app/actions";
 import { ActionButton } from "@/components/ActionButton";
+import { memoireConfigured } from "@/lib/memoire";
 import { PageHeader, Pill, SetupNotice, isMissingTable } from "@/components/ui";
 import { fmtDateTime, fmtRelative } from "@/lib/format";
 import { NETWORKS, NETWORK_INFO } from "@/lib/networks";
@@ -58,6 +59,7 @@ export default async function Comptes({ searchParams }: { searchParams: Promise<
         <ul className="space-y-1">
           <li>{n8nReady.ia ? "✅" : "❌"} Assistant ({iaName}) — <code>ASSEMBLYAI_API_KEY</code>, <code>GEMINI_API_KEY</code> ou <code>ANTHROPIC_API_KEY</code>{!n8nReady.ia && " : sans l'une d'elles, la conversation ne répond pas"}</li>
           <li>{n8nReady.publish ? "✅" : "⚪"} Publication (au clic et à l&apos;heure programmée) — <code>N8N_PUBLISH_WEBHOOK_URL</code>{!n8nReady.publish && " : sans elle, n8n ne passe que toutes les 2 h"}</li>
+          <li>{memoireConfigured() ? "✅" : "⚪"} Mémoire (coffre Obsidian : qui tu es, tes marques, tes sites) — <code>OBSIDIAN_GITHUB_TOKEN</code>{!memoireConfigured() && " : à coller dans Vercel pour que l'assistant te connaisse"}</li>
         </ul>
       </section>
 
