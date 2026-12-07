@@ -1,4 +1,4 @@
-import { clearAccountError, updateAccount } from "@/app/actions";
+import { clearAccountError, testFacebook, updateAccount } from "@/app/actions";
 import { ActionButton } from "@/components/ActionButton";
 import { PageHeader, Pill, SetupNotice, isMissingTable } from "@/components/ui";
 import { fmtDateTime, fmtRelative } from "@/lib/format";
@@ -114,7 +114,8 @@ export default async function Comptes({ searchParams }: { searchParams: Promise<
                 <div className="mt-3 rounded-lg border border-border bg-soft p-3 text-sm">
                   {fb.connected
                     ? fb.name
-                      ? <>✅ Facebook connecté : Page <strong>{fb.name}</strong>. <a href="/api/oauth/facebook/start" className="text-accent underline">Reconnecter</a></>
+                      ? <>✅ Facebook connecté : Page <strong>{fb.name}</strong>. <a href="/api/oauth/facebook/start" className="text-accent underline">Reconnecter</a>
+                          <span className="ml-2 inline-block"><ActionButton action={testFacebook} label="Tester (sans publier)" pending="Test…" /></span></>
                       : <span className="text-rose-600 dark:text-rose-400">⚠️ Jeton Facebook refusé : {fb.error} <a href="/api/oauth/facebook/start" className="underline">Reconnecter</a></span>
                     : facebookConfigured()
                       ? <>

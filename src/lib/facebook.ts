@@ -78,3 +78,24 @@ export async function facebookCheck(): Promise<{ connected: boolean; name?: stri
     return { connected: true, error: e instanceof Error ? e.message : String(e) };
   }
 }
+
+/**
+ * Test réel de publication, invisible : crée un post NON publié sur la Page puis le supprime.
+ * Prouve que le jeton a bien le droit de publier, sans rien montrer au public.
+ */
+export async function facebookPostTest(): Promise<{ ok: boolean; error?: string }> {
+  try {
+    const { access_token, page_id } = await getFacebookPageToken();
+    const res = await fetch(`${GRAPH}/${page_id}/feed`, {
+      method: "POST",
+      body: new URLSearchParams({ message: "Test Réseau (non publié)", published: "false", access_token }),
+      signal: AbortSignal.timeout(15000),
+    });
+    const j = (await res.json().catch(() => ({}))) as { id?: string; error?: { message?: string } };
+    if (!res.ok || !j.id) throw new Error(`Facebook : ${j.error?.message || `réponse ${res.status}`}`);
+    await fetch(`${GRAPH}/${j.id}?${new URLSearchParams({ access_token })}`, { method: "DELETE", signal: AbortSignal.timeout(15000) }).catch(() => {});
+    return { ok: true };
+  } catch (e) {
+    return { ok: false, error: e instanceof Error ? e.message : String(e) };
+  }
+}

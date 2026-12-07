@@ -126,3 +126,16 @@ export async function clearAccountError(network: string) {
   await supabase.from("social_accounts").update({ last_error: null, last_error_at: null }).eq("network", network);
   revalidatePath("/comptes");
 }
+
+/** Bouton « Tester » (Facebook) : essai de publication invisible, puis état du compte mis à jour. */
+export async function testFacebook(): Promise<{ error?: string }> {
+  const supabase = await requireUser();
+  const { facebookPostTest } = await import("@/lib/facebook");
+  const r = await facebookPostTest();
+  const now = new Date().toISOString();
+  await supabase.from("social_accounts").update(
+    r.ok ? { last_ok_at: now, last_error: null, last_error_at: null } : { last_error: r.error, last_error_at: now },
+  ).eq("network", "facebook");
+  revalidatePath("/comptes");
+  return r.ok ? {} : { error: r.error };
+}
