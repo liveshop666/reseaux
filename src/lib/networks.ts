@@ -27,7 +27,7 @@ export const NETWORK_INFO: Record<Network, NetworkInfo> = {
     id: "youtube", label: "YouTube", short: "YT", color: "bg-red-500/15 text-red-600 dark:text-red-300",
     max: 5000, titleMax: 100,
     accepts: { text: false, image: false, video: true }, needs: "video",
-    limit: "Vidéo obligatoire (format vertical de moins de 3 min = Short). Tant que Google n'a pas audité ton projet API, les vidéos envoyées par l'API restent en privé.",
+    limit: "Vidéo obligatoire (format vertical de moins de 3 min = Short). Les vidéos partent en public sur LORIS CRYPTO (testé le 07/12).",
     setup: [
       "Google Cloud Console : projet gratuit → activer « YouTube Data API v3 » → identifiants OAuth (application Web).",
       "Adresse de redirection : celle indiquée par n8n dans l'identifiant « YouTube OAuth2 API ».",
