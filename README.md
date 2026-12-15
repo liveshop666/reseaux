@@ -28,6 +28,7 @@ Je parle à un assistant comme dans Claude Code (bouton **+** pour mes photos et
 - La seule façon de publier est l'outil `publier`, que l'assistant n'a le droit d'utiliser que sur un **brouillon déjà affiché**, et **seulement si un message de ma part est arrivé après** : le serveur refuse sinon (même si l'IA se trompe).
 - Un brouillon ne se publie qu'une fois. Chaque réseau a ses règles (vidéo obligatoire pour YouTube/TikTok, longueur…) vérifiées côté serveur.
 - n8n ne fait que **demander ce qui est dû** (`GET /api/n8n/due`) ; chaque ligne passe aussitôt en « en cours » et ne part jamais deux fois.
+- Vitesse : serveur à Paris (`vercel.json`, région `cdg1`) ; pages du menu préparées d'avance puis mises à jour derrière (`src/components/Instant.tsx`).
 - Accès protégé par `ALLOWED_EMAILS` (même compte que le CRM). La clé `service_role`, la clé Claude et le jeton TikTok restent côté serveur.
 
 ## Pages
@@ -37,7 +38,7 @@ Je parle à un assistant comme dans Claude Code (bouton **+** pour mes photos et
 | `/` | la conversation (bouton « Nouvelle conversation » dans le menu) |
 | `/reseau/youtube` · `tiktok` · `instagram` · `linkedin` · `google` | tout ce qui a été publié / programmé / en erreur pour ce réseau, avec miniature, lien, Relancer, Annuler |
 | `/historique` | « Tout » : chaque post réseau par réseau, filtres statut / réseau |
-| `/mails` | boîte contact@solvelab.fr (IMAP/SMTP OVH) : reçus, envoyés, répondre, corbeille. En dessous : **💼 Messages LinkedIn** et **📅 Réservations Cal.com**, repérés par l'expéditeur des mails de notification (aussi lus dans le spam OVH). Pastille du menu : rouge si LinkedIn / réservation non lus. LinkedIn : bouton qui ouvre la conversation (pas de réponse possible hors LinkedIn) ; Cal.com : réponse au client pré-remplie. Côté LinkedIn, fréquence des mails Messages / InMail = « Individuelle ». |
+| `/mails` | boîte contact@solvelab.fr (IMAP/SMTP OVH) : reçus, envoyés, répondre, corbeille, « Tout supprimer » (tout le dossier → corbeille OVH). En dessous : **💼 Messages LinkedIn** et **📅 Réservations Cal.com**, repérés par l'expéditeur des mails de notification (aussi lus dans le spam OVH). Pastille du menu : rouge si LinkedIn / réservation non lus. LinkedIn : bouton qui ouvre la conversation (pas de réponse possible hors LinkedIn) ; Cal.com : réponse au client pré-remplie. Côté LinkedIn, fréquence des mails Messages / InMail = « Individuelle ». |
 | `/comptes` | état de chaque réseau, limites connues, étapes pour le brancher, LinkedIn en mon nom ou au nom de la page, bouton « Connecter TikTok » |
 
 ## Installation
