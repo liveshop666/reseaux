@@ -2,6 +2,7 @@ import Link from "next/link";
 import { notFound } from "next/navigation";
 import { trashMailAction } from "@/app/mail-actions";
 import { ActionButton } from "@/components/ActionButton";
+import { MarkSeen } from "@/components/MailBoxes";
 import { MailForm } from "@/components/MailForm";
 import { PageHeader } from "@/components/ui";
 import { errorMessage, fmtDateTime } from "@/lib/format";
@@ -35,6 +36,7 @@ export default async function MailDetail({ params, searchParams }: { params: P; 
 
   return (
     <div className="mx-auto max-w-3xl">
+      <MarkSeen box={folder} uid={n} seen={mail.seen} />
       <PageHeader title={<span className="normal-case">{mail.subject}</span>} action={
         <span className="flex gap-2">
           <ActionButton action={trashMailAction.bind(null, folder, n, true)} label="🗑 Supprimer" pending="Suppression…"

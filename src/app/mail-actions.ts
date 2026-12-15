@@ -3,7 +3,7 @@ import { revalidatePath } from "next/cache";
 import { redirect } from "next/navigation";
 import { requireUser } from "@/lib/auth";
 import { errorMessage } from "@/lib/format";
-import { asFolder, sendMail, trashMail, type Folder } from "@/lib/mail";
+import { asFolder, markSeen, sendMail, trashAll, trashMail, type Folder } from "@/lib/mail";
 
 /** Met un mail à la corbeille (aussi dans la boîte OVH). */
 export async function trashMailAction(folder: Folder, uid: number, goBack = false): Promise<{ error?: string }> {
@@ -16,6 +16,27 @@ export async function trashMailAction(folder: Folder, uid: number, goBack = fals
   revalidatePath("/mails");
   if (goBack) redirect(folder === "sent" ? "/mails?d=sent" : "/mails");
   return {};
+}
+
+/** Met tous les mails reçus (ou envoyés) à la corbeille, d'un seul coup. */
+export async function trashAllAction(folder: "inbox" | "sent", maxUid: number, spamUids: number[]): Promise<{ error?: string }> {
+  await requireUser();
+  const ok = (n: unknown) => Number.isInteger(n) && (n as number) >= 0;
+  if (!ok(maxUid) || !Array.isArray(spamUids) || !spamUids.every((n) => ok(n) && n > 0)) return { error: "Demande invalide." };
+  let error: string | undefined;
+  try {
+    await trashAll(folder === "sent" ? "sent" : "inbox", maxUid, spamUids);
+  } catch (e) {
+    error = `Suppression impossible : ${errorMessage(e)}`;
+  }
+  revalidatePath("/mails");
+  return { error };
+}
+
+/** Marque un mail comme lu à son ouverture — sans bloquer si ça rate. */
+export async function markSeenAction(folder: Folder, uid: number): Promise<void> {
+  await requireUser();
+  if (Number.isInteger(uid) && uid > 0) await markSeen(asFolder(folder), uid).catch(() => {});
 }
 
 const EMAIL = /^[^\s@<>,;]+@[^\s@<>,;]+\.[^\s@<>,;]+$/;

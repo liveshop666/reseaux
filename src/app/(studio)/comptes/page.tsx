@@ -1,5 +1,6 @@
 import { clearAccountError, testFacebook, updateAccount } from "@/app/actions";
 import { ActionButton } from "@/components/ActionButton";
+import { Fresh } from "@/components/Instant";
 import { memoireConfigured } from "@/lib/memoire";
 import { PageHeader, Pill, SetupNotice, isMissingTable } from "@/components/ui";
 import { fmtDateTime, fmtRelative } from "@/lib/format";
@@ -37,16 +38,22 @@ const FACEBOOK_MSG: Record<string, string> = {
 export default async function Comptes({ searchParams }: { searchParams: Promise<{ tiktok?: string; instagram?: string; facebook?: string; fbmsg?: string }> }) {
   const sp = await searchParams;
   const supabase = await createClient();
-  const { data, error } = await supabase.from("social_accounts").select("*");
+  // tout en même temps : la page attend seulement la vérification la plus lente
+  const [{ data, error }, tiktok, [instagram, igCheck], fb, fbSecret] = await Promise.all([
+    supabase.from("social_accounts").select("*"),
+    tiktokStatus(),
+    instagramStatus().then(async (s) => [s, s.connected ? await instagramCheck() : null] as const),
+    facebookCheck(),
+    facebookSecretCheck(),
+  ]);
   if (isMissingTable(error)) return <SetupNotice title="Comptes connectés" />;
   const accounts = (data ?? []) as Account[];
-  const [tiktok, instagram] = await Promise.all([tiktokStatus(), instagramStatus()]);
-  const [igCheck, fb, fbSecret] = await Promise.all([instagram.connected ? instagramCheck() : Promise.resolve(null), facebookCheck(), facebookSecretCheck()]);
   const n8nReady = { ia: !!process.env.ASSEMBLYAI_API_KEY || !!process.env.GEMINI_API_KEY || !!process.env.ANTHROPIC_API_KEY, publish: !!process.env.N8N_PUBLISH_WEBHOOK_URL };
   const iaName = process.env.ASSEMBLYAI_API_KEY ? `AssemblyAI · ${process.env.ASSEMBLYAI_MODEL || "claude-sonnet-5-5"}` : process.env.GEMINI_API_KEY ? "Gemini" : "Claude";
 
   return (
     <div className="mx-auto max-w-5xl">
+      <Fresh at={Date.now()} />
       <PageHeader title={<>Comptes <span className="text-warm">connectés</span></>}
         subtitle="Connexions directes et gratuites : n8n publie avec tes propres accès, sans service payant." />
 
