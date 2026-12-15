@@ -71,6 +71,17 @@ export function ChatClient({ conversationId, initial, names }: { conversationId:
     if (r.ok) setRows(((await r.json()) as { messages: Row[] }).messages);
   }, [conversationId]);
 
+  // page ressortie de la réserve : on récupère les derniers messages sans faire attendre
+  useEffect(() => {
+    let off = false;
+    fetch(`/api/chat/history?c=${conversationId}`, { cache: "no-store" }).then(async (r) => {
+      if (!r.ok) return;
+      const { messages } = (await r.json()) as { messages: Row[] };
+      if (!off) setRows((cur) => (messages.length > cur.length && !cur.some((x) => String(x.id).startsWith("tmp-")) ? messages : cur));
+    }).catch(() => {});
+    return () => { off = true; };
+  }, [conversationId]);
+
   // résultats des outils, par identifiant
   const results = useMemo(() => {
     const m = new Map<string, { content: string; isError: boolean }>();

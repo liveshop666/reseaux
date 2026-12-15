@@ -49,19 +49,20 @@ export function bookingEmail(text: string, html: string | null): string | null {
   return all.map((x) => x.toLowerCase()).find((x) => x !== mine && !/@([a-z0-9-]+\.)*(cal\.com|solvelab\.fr|example\.com)$/.test(x) && !/no-?reply/.test(x)) ?? null;
 }
 
-let unreadCache: { at: number; v: Record<Kind, number> } | null = null;
-/** Nombre de mails non lus par type (pour la pastille du menu) — mis en cache 60 s, jamais bloquant. */
+// sur globalThis : partagé entre les pages et les actions (sinon la pastille resterait après une suppression)
+const mem = globalThis as unknown as { unreadCache?: { at: number; v: Record<Kind, number> } | null };
+/** Nombre de mails non lus par type (pour la pastille du menu) — mis en cache 15 s, jamais bloquant. */
 export async function unreadCounts(): Promise<Record<Kind, number>> {
   const zero = { mail: 0, linkedin: 0, cal: 0 };
   if (!mailReady()) return zero;
-  if (unreadCache && Date.now() - unreadCache.at < 60_000) return unreadCache.v;
+  if (mem.unreadCache && Date.now() - mem.unreadCache.at < 15_000) return mem.unreadCache.v;
   try {
     const v = { ...zero };
-    for (const m of await listReceived(60)) if (!m.seen) v[m.kind]++;
-    unreadCache = { at: Date.now(), v };
+    for (const m of (await listReceived(60)).mails) if (!m.seen) v[m.kind]++;
+    mem.unreadCache = { at: Date.now(), v };
     return v;
   } catch {
-    return unreadCache?.v ?? zero;
+    return mem.unreadCache?.v ?? zero;
   }
 }
 export type MailFull = MailSummary & {
@@ -106,14 +107,15 @@ async function folderPath(c: ImapFlow, folder: Folder): Promise<string | null> {
 const addr = (a: { name?: string; address?: string }[] | undefined) =>
   (a ?? []).map((x) => x.name || x.address || "").filter(Boolean).join(", ");
 
-export async function listMails(folder: Folder, limit = 40): Promise<MailSummary[]> {
+/** Les derniers mails d'un dossier + le nombre total de mails qu'il contient. */
+export async function readFolder(folder: Folder, limit = 40): Promise<{ mails: MailSummary[]; total: number }> {
   return withImap(async (c) => {
     const path = await folderPath(c, folder);
-    if (!path) return [];
+    if (!path) return { mails: [], total: 0 };
     const lock = await c.getMailboxLock(path);
     try {
       const total = typeof c.mailbox === "object" ? c.mailbox.exists : 0;
-      if (!total) return [];
+      if (!total) return { mails: [], total: 0 };
       const out: MailSummary[] = [];
       for await (const m of c.fetch(`${Math.max(1, total - limit + 1)}:*`, { uid: true, envelope: true, flags: true })) {
         const subject = m.envelope?.subject || "(sans objet)";
@@ -129,7 +131,7 @@ export async function listMails(folder: Folder, limit = 40): Promise<MailSummary
         });
       }
       // du plus récent au plus ancien (date du mail, pas l'ordre d'arrivée dans le dossier)
-      return out.sort((a, b) => (b.date ?? "").localeCompare(a.date ?? "") || b.uid - a.uid);
+      return { mails: out.sort((a, b) => (b.date ?? "").localeCompare(a.date ?? "") || b.uid - a.uid), total };
     } finally {
       lock.release();
     }
@@ -140,13 +142,16 @@ export async function listMails(folder: Folder, limit = 40): Promise<MailSummary
  * Mails reçus : la boîte de réception + les mails LinkedIn / Cal.com tombés dans le spam
  * (OVH y range souvent les notifications LinkedIn). Le spam ordinaire reste caché.
  */
-export async function listReceived(limit = 100): Promise<MailSummary[]> {
+export async function listReceived(limit = 100): Promise<{ mails: MailSummary[]; total: number }> {
   const [inbox, spam] = await Promise.all([
-    listMails("inbox", limit),
-    listMails("spam", 60).catch(() => [] as MailSummary[]),
+    readFolder("inbox", limit),
+    readFolder("spam", 60).catch(() => ({ mails: [] as MailSummary[], total: 0 })),
   ]);
-  return [...inbox, ...spam.filter((m) => m.kind !== "mail")]
-    .sort((a, b) => (b.date ?? "").localeCompare(a.date ?? ""));
+  const extra = spam.mails.filter((m) => m.kind !== "mail");
+  return {
+    mails: [...inbox.mails, ...extra].sort((a, b) => (b.date ?? "").localeCompare(a.date ?? "")),
+    total: inbox.total + extra.length,
+  };
 }
 
 export async function getMail(folder: Folder, uid: number): Promise<MailFull | null> {
@@ -158,7 +163,6 @@ export async function getMail(folder: Folder, uid: number): Promise<MailFull | n
       const m = await c.fetchOne(String(uid), { uid: true, source: true, flags: true }, { uid: true });
       if (!m || !m.source) return null;
       const p = await simpleParser(m.source);
-      if (!m.flags?.has("\\Seen")) await c.messageFlagsAdd(String(uid), ["\\Seen"], { uid: true }).catch(() => {});
       const one = (v: typeof p.to) => (Array.isArray(v) ? v.map((x) => x.text).join(", ") : v?.text ?? "");
       const refs = Array.isArray(p.references) ? p.references : p.references ? [p.references] : [];
       return {
@@ -170,7 +174,7 @@ export async function getMail(folder: Folder, uid: number): Promise<MailFull | n
         cc: one(p.cc),
         subject: p.subject || "(sans objet)",
         date: p.date ? p.date.toISOString() : null,
-        seen: true,
+        seen: m.flags?.has("\\Seen") ?? false,
         kind: folder === "sent" ? "mail" : classify(p.from?.value?.[0]?.address, p.subject || ""),
         box: folder,
         messageId: p.messageId ?? null,
@@ -183,6 +187,46 @@ export async function getMail(folder: Folder, uid: number): Promise<MailFull | n
       lock.release();
     }
   });
+}
+
+/** Marque un mail comme lu (appelé quand Rudy l'ouvre vraiment). */
+export async function markSeen(folder: Folder, uid: number) {
+  await withImap(async (c) => {
+    const path = await folderPath(c, folder);
+    if (!path) return;
+    const lock = await c.getMailboxLock(path);
+    try {
+      await c.messageFlagsAdd(String(uid), ["\\Seen"], { uid: true });
+    } finally {
+      lock.release();
+    }
+  });
+  mem.unreadCache = null;
+}
+
+/**
+ * Met TOUT un dossier à la corbeille OVH, jusqu'au mail `maxUid` (le plus récent affiché) :
+ * un mail arrivé entre-temps, jamais vu, n'est pas supprimé. `spamUids` = les mails LinkedIn / Cal.com
+ * affichés mais rangés dans le spam. Sans corbeille trouvée, on refuse (jamais de suppression définitive).
+ */
+export async function trashAll(folder: "inbox" | "sent", maxUid: number, spamUids: number[]) {
+  await withImap(async (c) => {
+    const trash = (await c.list()).find((b) => b.specialUse === "\\Trash" || /^(inbox[./])?(trash|corbeille|deleted)/i.test(b.path));
+    if (!trash) throw new Error("corbeille introuvable dans la boîte OVH.");
+    const move = async (from: Folder, range: string) => {
+      const path = await folderPath(c, from);
+      if (!path) throw new Error("dossier introuvable.");
+      const lock = await c.getMailboxLock(path);
+      try {
+        if (!(await c.messageMove(range, trash.path, { uid: true }))) throw new Error("la boîte OVH a refusé.");
+      } finally {
+        lock.release();
+      }
+    };
+    if (maxUid > 0) await move(folder, `1:${maxUid}`);
+    if (spamUids.length) await move("spam", spamUids.join(","));
+  });
+  mem.unreadCache = null;
 }
 
 /** Met le mail à la corbeille de la boîte OVH (récupérable depuis la messagerie OVH). */
@@ -201,6 +245,7 @@ export async function trashMail(folder: Folder, uid: number) {
       lock.release();
     }
   });
+  mem.unreadCache = null;
 }
 
 export async function sendMail(m: { to: string; subject: string; text: string; inReplyTo?: string; references?: string[] }) {

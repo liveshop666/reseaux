@@ -1,6 +1,7 @@
 import Link from "next/link";
 import { cancelTarget, deletePost, publishNow, retryTarget } from "@/app/actions";
 import { ActionButton } from "@/components/ActionButton";
+import { Fresh } from "@/components/Instant";
 import { Empty, PageHeader, Pill, PostStatusPill, SetupNotice, TargetStatusPill, isMissingTable } from "@/components/ui";
 import { fmtDateTime, fmtRelative } from "@/lib/format";
 import { NETWORKS, NETWORK_INFO, isNetwork } from "@/lib/networks";
@@ -43,6 +44,7 @@ export default async function Historique({ searchParams }: { searchParams: SP })
 
   return (
     <div className="mx-auto max-w-5xl">
+      <Fresh at={Date.now()} />
       <PageHeader title={<>Histo<span className="text-warm">rique</span></>} subtitle="Chaque post, réseau par réseau : statut et lien vers la publication."
         action={<Link href="/nouveau" className="btn-primary">✍️ Nouveau post</Link>} />
 

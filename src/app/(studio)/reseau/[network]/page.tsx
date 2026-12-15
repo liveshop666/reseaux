@@ -1,6 +1,7 @@
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import { CardMenu } from "@/components/CardMenu";
+import { Fresh } from "@/components/Instant";
 import { Empty, PageHeader, Pill, SetupNotice, TargetStatusPill, isMissingTable } from "@/components/ui";
 import { fmtDateTime, fmtRelative } from "@/lib/format";
 import { NETWORK_INFO, isNetwork } from "@/lib/networks";
@@ -36,6 +37,7 @@ export default async function Reseau({ params }: { params: Promise<{ network: st
 
   return (
     <div className="mx-auto max-w-5xl">
+      <Fresh at={Date.now()} />
       <PageHeader title={<span className="text-warm">{info.label}</span>} subtitle="Tout ce que l'assistant a préparé ou publié pour ce réseau. Clique sur une carte pour la voir en grand."
         action={<Link href="/" className="btn-primary">💬 Demander à l&apos;assistant</Link>} />
 
