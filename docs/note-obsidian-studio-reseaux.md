@@ -12,4 +12,3 @@
 ## Journal
 - 2026-11-17 — Studio créé (pages Accueil, Nouveau post, Historique, Comptes ; API n8n ; connexion TikTok directe ; 2 workflows n8n à importer). Reste : lancer le SQL dans Supabase, déployer sur Vercel, importer les workflows, brancher les comptes un par un.
 - 2026-11-17 — Recentrage : plus de formulaire, conversation avec assistant Claude + onglets par réseau. Tables social_messages / social_drafts créées. Reste : clé ANTHROPIC_API_KEY dans Vercel, donner à Vercel l'accès GitHub au dépôt reseaux, importer le workflow n8n Publier, brancher les comptes.
-- 2026-11-23 — DÉCISION : base de données du Studio = projet Supabase SÉPARÉ (studio-reseaux), créé PLUS TARD, à la fin. On ne touche ni au CRM ni à Duo (limite 2 projets gratuits atteinte). Rien n'a été créé dans Supabase ni dans le CRM. Code Facebook envoyé sur GitHub (dépôt reseaux).
