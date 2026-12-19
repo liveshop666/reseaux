@@ -6,7 +6,7 @@ import { MarkSeen } from "@/components/MailBoxes";
 import { MailForm } from "@/components/MailForm";
 import { PageHeader } from "@/components/ui";
 import { errorMessage, fmtDateTime } from "@/lib/format";
-import { asFolder, bookingEmail, getMail, linkedinLink, type Folder, type MailFull } from "@/lib/mail";
+import { asFolder, bookingEmail, getMail, type Folder, type MailFull } from "@/lib/mail";
 
 export const dynamic = "force-dynamic";
 
@@ -27,10 +27,9 @@ export default async function MailDetail({ params, searchParams }: { params: P; 
   if (error) return <div className="mx-auto max-w-3xl"><div className="card border-rose-500/40 p-4 text-sm">⚠️ {error}</div></div>;
   if (!mail) notFound();
 
-  const liLink = mail.kind === "linkedin" ? linkedinLink(mail.text, mail.html) : null;
   const guest = mail.kind === "cal" ? bookingEmail(mail.text, mail.html) : null;
-  // LinkedIn / Cal.com : on ne répond pas à l'adresse « no-reply » de la notification
-  const replyTo = mail.kind === "linkedin" ? "" : mail.kind === "cal" ? (guest ?? "") : mail.replyTo || mail.fromAddress;
+  // Cal.com : on ne répond pas à l'adresse « no-reply » de la notification
+  const replyTo = mail.kind === "cal" ? (guest ?? "") : mail.replyTo || mail.fromAddress;
   const subject = /^re\s*:/i.test(mail.subject) ? mail.subject : `Re: ${mail.subject}`;
   const references = [...mail.references, mail.messageId].filter(Boolean).join(" ");
 
@@ -64,14 +63,6 @@ export default async function MailDetail({ params, searchParams }: { params: P; 
         )}
       </div>
 
-      {folder !== "sent" && mail.kind === "linkedin" && (
-        <div className="card p-4 text-sm">
-          LinkedIn ne permet pas de répondre depuis un autre outil : le bouton ouvre la conversation, tu réponds là-bas.
-          <div className="mt-3">
-            <a href={liLink ?? "https://www.linkedin.com/messaging/"} target="_blank" rel="noopener noreferrer" className="btn-primary">💼 Répondre sur LinkedIn</a>
-          </div>
-        </div>
-      )}
       {folder !== "sent" && mail.kind === "cal" && !replyTo && (
         <div className="card p-4 text-sm text-muted">Adresse du client introuvable dans ce mail : ouvre la réservation sur cal.com.</div>
       )}

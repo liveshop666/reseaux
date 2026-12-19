@@ -20,7 +20,7 @@ const MAX_MB = 50;
 const LINK_RE = /^(Photo|Vidéo) jointe « (.*?) » : (https?:\/\/\S+)$/gm;
 
 const SUGGESTIONS = [
-  "Écris un post LinkedIn sur notre dernier site livré",
+  "Écris la description du prochain épisode de Santa Verdana",
   "Voici des photos : fais-en une vidéo verticale pour TikTok",
   "Qu'est-ce qui a été publié cette semaine ?",
 ];

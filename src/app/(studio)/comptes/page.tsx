@@ -146,14 +146,6 @@ export default async function Comptes({ searchParams }: { searchParams: Promise<
               <form action={updateAccount} className="mt-3 space-y-2">
                 <input type="hidden" name="network" value={n} />
                 <label className="flex items-center gap-2 text-sm"><input type="checkbox" name="enabled" defaultChecked={a.enabled} /> Branché dans n8n (coché par défaut dans « Nouveau post »)</label>
-                {n === "linkedin" && (
-                  <fieldset className="text-sm">
-                    <span className="label">Publier…</span>
-                    <label className="mr-4 inline-flex items-center gap-1.5"><input type="radio" name="linkedin_mode" value="personne" defaultChecked={a.linkedin_mode !== "page"} /> en mon nom</label>
-                    <label className="inline-flex items-center gap-1.5"><input type="radio" name="linkedin_mode" value="page" defaultChecked={a.linkedin_mode === "page"} /> au nom de la page SolveLab</label>
-                    <p className="mt-1 text-xs text-muted">« Page » ne marche qu&apos;une fois l&apos;accès Community Management validé par LinkedIn.</p>
-                  </fieldset>
-                )}
                 <div className="flex items-center gap-2">
                   <button className="btn-ghost">Enregistrer</button>
                 </div>

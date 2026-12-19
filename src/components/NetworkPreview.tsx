@@ -57,20 +57,6 @@ export function NetworkPreview({ network, text, title, mediaUrl, mediaType, show
     );
   }
 
-  if (network === "linkedin") {
-    return (
-      <div className="overflow-hidden rounded-lg bg-white text-[#191919]">
-        <div className="flex items-center gap-2 p-3">
-          <Avatar />
-          <div><div className="text-sm font-semibold">{name}</div><div className="text-[11px] text-[#666]">à l&apos;instant · 🌐</div></div>
-        </div>
-        <div className="px-3 pb-3 text-sm"><Folded text={text} at={210} more="…voir plus" /></div>
-        {media && <Media url={media} type={mediaType} className="max-h-72 w-full" />}
-        <div className="flex justify-around border-t border-[#e8e8e8] py-2 text-xs text-[#666]"><span>👍 J&apos;aime</span><span>💬 Commenter</span><span>↗ Partager</span></div>
-      </div>
-    );
-  }
-
   if (network === "tiktok") {
     return (
       <div className="relative mx-auto aspect-[9/16] max-h-96 overflow-hidden rounded-lg bg-black text-white">

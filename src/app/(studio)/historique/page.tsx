@@ -69,7 +69,7 @@ export default async function Historique({ searchParams }: { searchParams: SP })
       <div className="card divide-y divide-border">
         {shown.length === 0 && <Empty>Aucune publication ici.</Empty>}
         {shown.map(({ p, s }) => {
-          const targets = [...(p.social_targets ?? [])].sort((a, b) => NETWORKS.indexOf(a.network) - NETWORKS.indexOf(b.network));
+          const targets = (p.social_targets ?? []).filter((t) => isNetwork(t.network)).sort((a, b) => NETWORKS.indexOf(a.network) - NETWORKS.indexOf(b.network));
           const deletable = !targets.some((t) => t.status === "en_cours");
           return (
             <article key={p.id} className="p-4">

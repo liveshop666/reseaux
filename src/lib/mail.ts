@@ -20,26 +20,15 @@ export function mailReady() {
 
 export type Folder = "inbox" | "sent" | "spam";
 export const asFolder = (d: string | undefined): Folder => (d === "sent" ? "sent" : d === "spam" ? "spam" : "inbox");
-/** « linkedin » = notifications de messages LinkedIn, « cal » = réservations Cal.com, « mail » = le reste. */
-export type Kind = "mail" | "linkedin" | "cal";
+/** « cal » = réservations Cal.com, « mail » = le reste. */
+export type Kind = "mail" | "cal";
 export type MailSummary = { uid: number; from: string; to: string; subject: string; date: string | null; seen: boolean; kind: Kind; box: Folder };
 
-/** Range un mail reçu selon son expéditeur (LinkedIn envoie ses notifications par mail, Cal.com aussi). */
+/** Range un mail reçu selon son expéditeur (Cal.com envoie ses réservations par mail). */
 export function classify(address: string | undefined, subject: string): Kind {
   const a = (address ?? "").toLowerCase();
-  if (/@([a-z0-9-]+\.)*linkedin\.com$/.test(a)) {
-    // on garde les vrais messages / demandes ; pas les newsletters « offres d'emploi », etc.
-    return /message|inmail|invitation|connect|répond|replied|sent you|vous a envoy|accepted|accepté/i.test(subject + " " + a) || /^(messages|invitations|inmail)/.test(a) ? "linkedin" : "mail";
-  }
   if (/@([a-z0-9-]+\.)*cal\.com$/.test(a)) return "cal";
   return "mail";
-}
-
-/** Lien LinkedIn (messagerie / invitation) trouvé dans le mail, pour répondre sur LinkedIn. */
-export function linkedinLink(text: string, html: string | null): string | null {
-  const src = `${text}\n${html ?? ""}`;
-  const urls = [...src.matchAll(/https?:\/\/(?:[a-z0-9-]+\.)*linkedin\.com\/[^\s"'<>)\]]+/gi)].map((m) => m[0].replace(/&amp;/g, "&"));
-  return urls.find((u) => /messaging|\/comm\/.*(message|thread)|inbox|mynetwork|invitation/i.test(u)) ?? urls.find((u) => !/unsubscribe|settings|help|legal/i.test(u)) ?? null;
 }
 
 /** Adresse du client qui a réservé (Cal.com) : première adresse du mail qui n'est ni la nôtre ni cal.com. */
@@ -53,7 +42,7 @@ export function bookingEmail(text: string, html: string | null): string | null {
 const mem = globalThis as unknown as { unreadCache?: { at: number; v: Record<Kind, number> } | null };
 /** Nombre de mails non lus par type (pour la pastille du menu) — mis en cache 15 s, jamais bloquant. */
 export async function unreadCounts(): Promise<Record<Kind, number>> {
-  const zero = { mail: 0, linkedin: 0, cal: 0 };
+  const zero = { mail: 0, cal: 0 };
   if (!mailReady()) return zero;
   if (mem.unreadCache && Date.now() - mem.unreadCache.at < 15_000) return mem.unreadCache.v;
   try {
@@ -139,8 +128,8 @@ export async function readFolder(folder: Folder, limit = 40): Promise<{ mails: M
 }
 
 /**
- * Mails reçus : la boîte de réception + les mails LinkedIn / Cal.com tombés dans le spam
- * (OVH y range souvent les notifications LinkedIn). Le spam ordinaire reste caché.
+ * Mails reçus : la boîte de réception + les réservations Cal.com tombées dans le spam
+ * (OVH y range parfois les notifications). Le spam ordinaire reste caché.
  */
 export async function listReceived(limit = 100): Promise<{ mails: MailSummary[]; total: number }> {
   const [inbox, spam] = await Promise.all([
@@ -206,7 +195,7 @@ export async function markSeen(folder: Folder, uid: number) {
 
 /**
  * Met TOUT un dossier à la corbeille OVH, jusqu'au mail `maxUid` (le plus récent affiché) :
- * un mail arrivé entre-temps, jamais vu, n'est pas supprimé. `spamUids` = les mails LinkedIn / Cal.com
+ * un mail arrivé entre-temps, jamais vu, n'est pas supprimé. `spamUids` = les mails Cal.com
  * affichés mais rangés dans le spam. Sans corbeille trouvée, on refuse (jamais de suppression définitive).
  */
 export async function trashAll(folder: "inbox" | "sent", maxUid: number, spamUids: number[]) {
