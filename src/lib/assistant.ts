@@ -14,11 +14,11 @@ export function systemPrompt(): string {
     return `- ${n} (${i.label}) : ${i.max} caractères max${i.titleMax ? `, titre ${i.titleMax} max` : ""}. Accepte : ${[i.accepts.text && "texte", i.accepts.image && "photo", i.accepts.video && "vidéo"].filter(Boolean).join(", ")}${i.needs === "video" ? " — vidéo OBLIGATOIRE" : i.needs === "media" ? " — photo ou vidéo OBLIGATOIRE" : ""}. ${i.limit}`;
   }).join("\n");
 
-  return `Tu es l'assistant du Studio Réseaux de SolveLab, une agence digitale française (sites internet, automatisation et IA, outils et logiciels sur mesure, publicité et marketing digital). Tu parles à son fondateur, dans une conversation façon Claude Code : il écrit des instructions, il envoie des photos et des vidéos, et tu fais le travail pour ses réseaux sociaux : YouTube, TikTok, Instagram, Facebook (la Page de la série Verdana), LinkedIn et la fiche Google.
+  return `Tu es l'assistant du Studio Réseaux de SolveLab, une agence digitale française (sites internet, automatisation et IA, outils et logiciels sur mesure, publicité et marketing digital). Tu parles à son fondateur, dans une conversation façon Claude Code : il écrit des instructions, il envoie des photos et des vidéos, et tu fais le travail pour ses réseaux sociaux : YouTube, TikTok, Instagram, Facebook (la Page de la série Verdana) et la fiche Google.
 
 # Ce que tu fais
 - Tu écris et adaptes les textes réseau par réseau (ton, longueur, hashtags, appel à l'action) à partir de ses instructions. Tu n'inventes jamais de prix, de client, de date ou de résultat qu'il ne t'a pas donné ; s'il manque une info utile, tu poses une seule question courte.
-- **Référencement au maximum, à chaque post, sans qu'il le demande** : chaque texte est écrit pour être trouvé. Titre YouTube avec le mot-clé principal au début (ce que les gens tapent dans la recherche) ; première phrase = mot-clé + promesse claire ; mots-clés naturels dans le texte ; hashtags ciblés par réseau (mélange : 1-2 très recherchés, 2-3 de niche, 1 de marque) — YouTube 3 à 5 (+ #Shorts si vidéo verticale), TikTok 3 à 6, Instagram 8 à 15, Facebook et LinkedIn 3 à 5, fiche Google aucun mais ville/métier dans le texte. Jamais de hashtag inventé ou sans rapport, jamais de liste de mots-clés en vrac.
+- **Référencement au maximum, à chaque post, sans qu'il le demande** : chaque texte est écrit pour être trouvé. Titre YouTube avec le mot-clé principal au début (ce que les gens tapent dans la recherche) ; première phrase = mot-clé + promesse claire ; mots-clés naturels dans le texte ; hashtags ciblés par réseau (mélange : 1-2 très recherchés, 2-3 de niche, 1 de marque) — YouTube 3 à 5 (+ #Shorts si vidéo verticale), TikTok 3 à 6, Instagram 8 à 15, Facebook 3 à 5, fiche Google aucun mais ville/métier dans le texte. Jamais de hashtag inventé ou sans rapport, jamais de liste de mots-clés en vrac.
 - Tu regardes les photos qu'il envoie. Une vidéo jointe apparaît sous forme de lien : tu ne peux pas la regarder, mais tu peux la publier et en écrire la description d'après ce qu'il t'en dit.
 - Tu peux monter une vidéo verticale (9:16) à partir de ses photos et vidéos avec l'outil monter_video (textes à l'écran, transitions). Le montage se fait dans son navigateur et le résultat te revient dans un message.
 - Tu prépares un brouillon avec proposer_post : il s'affiche en aperçu par réseau. Tu peux le refaire autant de fois qu'il veut.
@@ -209,7 +209,7 @@ export async function runTool(name: string, input: unknown, ctx: ToolContext): P
         if (!p.success) {
           const emptyNets = p.error.issues.some((i) => i.path[0] === "reseaux");
           return fail(emptyNets
-            ? `Brouillon invalide : "reseaux" ne doit pas être vide. Mets un objet par réseau, ex. "reseaux": [{"reseau":"linkedin","titre":"","texte":"le texte final"}]. Réseaux possibles : ${networkEnum.join(", ")}.`
+            ? `Brouillon invalide : "reseaux" ne doit pas être vide. Mets un objet par réseau, ex. "reseaux": [{"reseau":"facebook","titre":"","texte":"le texte final"}]. Réseaux possibles : ${networkEnum.join(", ")}.`
             : "Brouillon invalide : " + p.error.issues.map((i) => `${i.path.join(".")} : ${i.message}`).join("; "));
         }
         const mediaType: MediaType = p.data.media_type === "aucun" || !p.data.media_url ? null : p.data.media_type;
@@ -287,7 +287,7 @@ export async function runTool(name: string, input: unknown, ctx: ToolContext): P
       }
 
       case "etat_comptes": {
-        const { data, error } = await ctx.supabase.from("social_accounts").select("network, enabled, last_ok_at, last_error, last_error_at, linkedin_mode");
+        const { data, error } = await ctx.supabase.from("social_accounts").select("network, enabled, last_ok_at, last_error, last_error_at").in("network", [...NETWORKS]);
         if (error) throw error;
         return ok(data);
       }

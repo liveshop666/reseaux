@@ -1,4 +1,4 @@
-export const NETWORKS = ["youtube", "linkedin", "tiktok", "instagram", "facebook", "google"] as const;
+export const NETWORKS = ["youtube", "tiktok", "instagram", "facebook", "google"] as const;
 export type Network = (typeof NETWORKS)[number];
 export type MediaType = "image" | "video" | null;
 
@@ -33,18 +33,6 @@ export const NETWORK_INFO: Record<Network, NetworkInfo> = {
       "Adresse de redirection : celle indiquée par n8n dans l'identifiant « YouTube OAuth2 API ».",
       "Dans n8n : créer l'identifiant YouTube OAuth2 API, se connecter avec le compte de la chaîne SolveLab.",
       "Demander l'audit (formulaire « YouTube API Services – Audit ») pour publier en public directement.",
-    ],
-  },
-  linkedin: {
-    id: "linkedin", label: "LinkedIn", short: "in", color: "bg-sky-500/15 text-sky-700 dark:text-sky-300",
-    max: 3000,
-    accepts: { text: true, image: true, video: false },
-    limit: "Le module LinkedIn de n8n gère le texte et les images, pas les vidéos : avec une vidéo, seul le texte part. Au nom de la page SolveLab : il faut que LinkedIn valide l'accès « Community Management API ».",
-    setup: [
-      "linkedin.com/developers : créer une app (rattachée à la page SolveLab), ajouter le produit « Share on LinkedIn » (immédiat).",
-      "Pour la page : ajouter « Community Management API » et attendre la validation de LinkedIn.",
-      "Dans n8n : identifiant « LinkedIn OAuth2 API » (en ton nom) ou « LinkedIn Community Management OAuth2 API » (page).",
-      "Choisir ci-dessous : publier en ton nom ou au nom de la page.",
     ],
   },
   tiktok: {

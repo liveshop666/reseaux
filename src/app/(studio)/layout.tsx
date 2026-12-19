@@ -18,7 +18,7 @@ export default async function StudioLayout({ children }: { children: React.React
     cookies(),
   ]);
   // la boîte mail est lente : on n'attend pas la pastille pour afficher la page
-  const unread = unreadCounts().then((u) => ({ total: u.mail + u.linkedin + u.cal, special: u.linkedin + u.cal }));
+  const unread = unreadCounts().then((u) => ({ total: u.mail + u.cal, special: u.cal }));
   const last = jar.get("studio_conv")?.value ?? "";
   return (
     <div className="flex min-h-dvh">

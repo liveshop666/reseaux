@@ -115,7 +115,6 @@ export async function updateAccount(formData: FormData) {
     profile_url: profile && /^https?:\/\//i.test(profile) ? profile : null,
     updated_at: new Date().toISOString(),
   };
-  if (network === "linkedin") patch.linkedin_mode = formData.get("linkedin_mode") === "page" ? "page" : "personne";
   await supabase.from("social_accounts").update(patch).eq("network", network);
   revalidatePath("/comptes");
 }

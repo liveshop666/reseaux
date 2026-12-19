@@ -41,7 +41,7 @@ export function MailBoxes({ folder, mails, total }: { folder: "inbox" | "sent"; 
   const removeAll = () => {
     const what = folder === "sent"
       ? `tes ${total} mails envoyés`
-      : `tes ${total} mails reçus, y compris les messages LinkedIn et les réservations Cal.com`;
+      : `tes ${total} mails reçus, y compris les réservations Cal.com`;
     if (!confirm(`Tout mettre à la corbeille : ${what} ?\n\nC'est aussi supprimé dans ta boîte OVH. Tu peux les récupérer dans la corbeille OVH.`)) return;
     start(async () => {
       hide(mails.map(keyOf));
@@ -94,7 +94,6 @@ export function MailBoxes({ folder, mails, total }: { folder: "inbox" | "sent"; 
         </div>
       )}
       {normal.length ? list(normal) : <div className="card"><Empty>Aucun mail ici.</Empty></div>}
-      {folder === "inbox" && section("💼 Messages LinkedIn", shown.filter((m) => m.kind === "linkedin"), "Aucun message LinkedIn reçu.")}
       {folder === "inbox" && section("📅 Réservations Cal.com", shown.filter((m) => m.kind === "cal"), "Aucune réservation reçue.")}
     </>
   );

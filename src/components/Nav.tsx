@@ -13,10 +13,10 @@ const NETWORKS = [
   { href: "/reseau/tiktok", label: "TikTok", icon: "🎵" },
   { href: "/reseau/instagram", label: "Instagram", icon: "📸" },
   { href: "/reseau/facebook", label: "Facebook", icon: "📘" },
-  { href: "/reseau/linkedin", label: "LinkedIn", icon: "💼" },
   { href: "/reseau/google", label: "Fiche Google", icon: "📍" },
 ];
 const MORE = [
+  { href: "/santa-verdana", label: "Santa Verdana", icon: "🌴" },
   { href: "/historique", label: "Tout", icon: "🗂️" },
   { href: "/comptes", label: "Comptes", icon: "🔌" },
 ];
@@ -31,7 +31,7 @@ function UnreadBadge({ unread, dot = false }: { unread: Promise<Unread>; dot?: b
   const color = special > 0 ? "bg-rose-500" : "bg-accent";
   return dot
     ? <span className={`absolute top-1 right-[28%] size-2 rounded-full ${color}`} />
-    : <span className={`ml-auto rounded-full px-1.5 text-xs text-white ${color}`} title={special > 0 ? "Nouveau message LinkedIn / réservation" : "Mails non lus"}>{total}</span>;
+    : <span className={`ml-auto rounded-full px-1.5 text-xs text-white ${color}`} title={special > 0 ? "Nouvelle réservation" : "Mails non lus"}>{total}</span>;
 }
 
 /** Liste des conversations (comme l'historique de Claude), avec suppression. */
